@@ -4,6 +4,40 @@ How to upgrade from earlier phases of ZeroMCP (e.g. Phase 1 to Phase 2) and hand
 
 ---
 
+## ZeroMCP 1.x → 2.0 (MCP 2026-07-28)
+
+### What changed
+
+- Primary protocol version is now **2026-07-28** (stateless / modern era).
+- New required RPC: **`server/discover`**.
+- Modern Streamable HTTP requests must send **`MCP-Protocol-Version`**, **`Mcp-Method`**, and **`Mcp-Name`** (when applicable), plus per-request **`params._meta`**.
+- Modern results include **`resultType`** and **`_meta.io.modelcontextprotocol/serverInfo`**; list/read results include **`ttlMs`** / **`cacheScope`**.
+- Modern notification streams use **`subscriptions/listen`** instead of GET SSE + `resources/subscribe`.
+- Package version bumped to **2.0.0** (MAJOR).
+
+### Dual-era compatibility
+
+By default (**EnableLegacyProtocol = true**), existing clients that call **`initialize`** continue to work and receive protocol version **2024-11-05**. GET SSE and legacy `resources/subscribe` remain available for those clients.
+
+To require modern-only behavior:
+
+```csharp
+builder.Services.AddZeroMCP(options =>
+{
+    options.EnableLegacyProtocol = false;
+});
+```
+
+### Client migration checklist
+
+1. Call **`server/discover`** (optional but recommended) and select **2026-07-28**.
+2. Attach modern `_meta` on every request.
+3. Send mirrored HTTP headers on Streamable HTTP POSTs.
+4. Replace GET SSE notification listeners with **`subscriptions/listen`**.
+5. Handle JSON-RPC errors **-32020** (HeaderMismatch) and **-32022** (UnsupportedProtocolVersion) with HTTP **400**.
+
+---
+
 ## Phase 1 to Phase 2
 
 ### Naming and API changes
